@@ -25,7 +25,17 @@ export default function AdminPage() {
       ]);
       const nextLaboratorios = [...new Set(computers.map((computer) => computer.laboratorio).filter(Boolean))]
         .sort((first, second) => first.localeCompare(second, 'es'));
-      setAssignments(nextAssignments);
+      const computerById = new Map(computers.map((computer) => [Number(computer.id), computer]));
+      const userById = new Map(nextUsers.map((user) => [Number(user.id), user]));
+      setAssignments(nextAssignments.map((assignment) => ({
+        ...assignment,
+        computer: assignment.computer?.numeroInventario
+          ? assignment.computer
+          : computerById.get(Number(assignment.computerId)) || assignment.computer || null,
+        user: assignment.user?.nombre
+          ? assignment.user
+          : userById.get(Number(assignment.userId)) || assignment.user || null,
+      })));
       setUsers(nextUsers);
       setLaboratorios(nextLaboratorios);
       setComputerForm((current) => ({
