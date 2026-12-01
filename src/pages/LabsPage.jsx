@@ -9,6 +9,8 @@ export default function LabsPage() {
   const [estatus, setEstatus] = useState('');
   const [computers, setComputers] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [editForm, setEditForm] = useState({ numeroInventario: '', especificaciones: '' });
   const [form, setForm] = useState({ materia: '', horasUso: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +49,55 @@ export default function LabsPage() {
 
   const handleChange = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const handleEdit = (computer) => {
+    setEditing(computer);
+    setEditForm({
+      numeroInventario: computer.numeroInventario,
+      especificaciones: computer.especificaciones,
+    });
+    setError('');
+  };
+
+  const handleSaveEdit = async (event) => {
+    event.preventDefault();
+    const numeroInventario = editForm.numeroInventario.trim();
+    const especificaciones = editForm.especificaciones.trim();
+    if (!numeroInventario || !especificaciones) {
+      setError('El nombre y las especificaciones son obligatorios.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await labService.updateComputer(editing.id, { numeroInventario, especificaciones });
+      setEditing(null);
+      setMessage('Computadora actualizada correctamente.');
+      await loadComputers();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleComputerStatus = async (computer) => {
+    const estatus = computer.estatus === 'DISPONIBLE' ? 'MANTENIMIENTO' : 'DISPONIBLE';
+    if (computer.estatus === 'OCUPADA' && !window.confirm(`¿Liberar ${computer.numeroInventario} y cerrar su asignación activa?`)) {
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await labService.updateComputer(computer.id, { estatus });
+      setMessage(estatus === 'DISPONIBLE' ? 'Computadora marcada como disponible.' : 'Computadora enviada a mantenimiento.');
+      await loadComputers();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (event) => {
@@ -96,7 +147,21 @@ export default function LabsPage() {
       {error && <div className="alert error">{error}</div>}
       {loading && !selected && <div className="loading-inline">Cargando computadoras...</div>}
       <div className="computer-grid">
-        {filteredComputers.map((computer) => (
+        {filteredComputers.map((computer) => user?.rol === 'ADMIN' ? (
+          <article className={`computer-card admin-computer-card ${computer.estatus.toLowerCase()}`} key={computer.id}>
+            <span className="status-dot" />
+            <strong>{computer.numeroInventario}</strong>
+            <small className="computer-lab">Laboratorio: {computer.laboratorio}</small>
+            <p>{computer.especificaciones}</p>
+            <small>{computer.estatus}</small>
+            <div className="computer-card-actions">
+              <button type="button" className="small-button" onClick={() => handleEdit(computer)}>Editar</button>
+              <button type="button" className="small-button" onClick={() => handleComputerStatus(computer)}>
+                {computer.estatus === 'DISPONIBLE' ? 'Enviar a mantenimiento' : computer.estatus === 'OCUPADA' ? 'Liberar equipo' : 'Marcar disponible'}
+              </button>
+            </div>
+          </article>
+        ) : (
           <button
             type="button"
             className={`computer-card ${computer.estatus.toLowerCase()}`}
@@ -106,6 +171,7 @@ export default function LabsPage() {
           >
             <span className="status-dot" />
             <strong>{computer.numeroInventario}</strong>
+            <small className="computer-lab">Laboratorio: {computer.laboratorio}</small>
             <p>{computer.especificaciones}</p>
             <small>{computer.estatus}</small>
           </button>
@@ -124,6 +190,17 @@ export default function LabsPage() {
             <label>Horas de uso<input name="horasUso" type="number" min="0.01" step="any" inputMode="decimal" value={form.horasUso} onChange={handleChange} /></label>
             {error && <div className="alert error">{error}</div>}
             <button className="primary-button full" disabled={loading}>{loading ? 'Procesando...' : 'Confirmar asignación'}</button>
+          </form>
+        </div>
+      )}
+
+      {editing && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-card" onSubmit={handleSaveEdit}>
+            <div className="modal-heading"><div><span>Editar computadora</span><h3>{editing.numeroInventario}</h3></div><button type="button" className="icon-button" onClick={() => setEditing(null)}>×</button></div>
+            <label>Nombre o número de inventario<input value={editForm.numeroInventario} onChange={(event) => setEditForm((current) => ({ ...current, numeroInventario: event.target.value }))} required /></label>
+            <label>Especificaciones<textarea value={editForm.especificaciones} onChange={(event) => setEditForm((current) => ({ ...current, especificaciones: event.target.value }))} required /></label>
+            <button className="primary-button full" disabled={loading}>{loading ? 'Guardando...' : 'Guardar cambios'}</button>
           </form>
         </div>
       )}

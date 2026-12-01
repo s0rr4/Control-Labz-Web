@@ -3,11 +3,23 @@ import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+function readStoredUser() {
+  try {
     const saved = localStorage.getItem('utr_user');
     return saved ? JSON.parse(saved) : null;
-  });
+  } catch {
+    try {
+      localStorage.removeItem('utr_user_token');
+      localStorage.removeItem('utr_user');
+    } catch {
+      return null;
+    }
+    return null;
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(readStoredUser);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

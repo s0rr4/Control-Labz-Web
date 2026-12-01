@@ -18,4 +18,4 @@ npm run build
 npm run preview
 ```
 
-La aplicación incluye login, registro, laboratorio con asignación modal, sesión activa, liberación de equipo y panel administrativo protegido por rol.
+La aplicación incluye login, registro, laboratorio con asignación modal, sesión activa, liberación de equipo y panel administrativo protegido por rol. En Vercel, `vercel.json` redirige las rutas de la SPA a `index.html` para que se pueda recargar o abrir directamente una ruta como `/labs`.
